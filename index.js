@@ -14,27 +14,16 @@ function base64urlEncode(str) {
 function generateAstroyogiToken() {
     const header = { alg: "none", typ: "JWT" };
     const payload = {
-        UserType: "TtaAppUser",
-        EntityId: "29426901",
-        SourceUserType: "TtaAppUser",
-        SourceEntityId: "29426901",
+        UserType: "WebUser",
+        EntityId: "0",
+        SourceUserType: "",
+        SourceEntityId: "",
         nbf: Math.floor(Date.now() / 1000),
         exp: Math.floor(Date.now() / 1000) + 7776000   // 90 days
     };
     const encodedHeader = base64urlEncode(JSON.stringify(header));
     const encodedPayload = base64urlEncode(JSON.stringify(payload));
     return `${encodedHeader}.${encodedPayload}.`;       // trailing dot for alg: none
-}
-
-// ========================
-// Generate random device ID (16 hex chars)
-// ========================
-function randomDeviceId() {
-    const buf = new Uint8Array(8);
-    crypto.getRandomValues(buf);
-    return Array.from(buf)
-        .map(b => b.toString(16).padStart(2, '0'))
-        .join('');
 }
 
 // ========================
@@ -48,22 +37,31 @@ async function sendAstroyogiVoiceOTP(phoneNumber) {
 
     const url = 'https://comm.astroyogi.com/api/OtpComm/SendOtp';
     const headers = {
-        'Host': 'comm.astroyogi.com',
+        'User-Agent': 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Mobile Safari/537.36',
+        'Accept': 'application/json, text/plain, */*',
+        'Accept-Encoding': 'gzip, deflate, br, zstd',
+        'Content-Type': 'application/json',
+        'sec-ch-ua-platform': '"Android"',
         'authorization': `Bearer ${generateAstroyogiToken()}`,
-        'versioncode': '579',
-        'devicetype': 'Android',
-        'content-type': 'application/json; charset=UTF-8',
-        'accept-encoding': 'gzip',
-        'user-agent': 'okhttp/4.12.0'
+        'accept-language': 'en-US',
+        'sec-ch-ua': '"Not;A=Brand";v="8", "Chromium";v="150", "Google Chrome";v="150"',
+        'sec-ch-ua-mobile': '?1',
+        'origin': 'https://www.astroyogi.com',
+        'sec-fetch-site': 'same-site',
+        'sec-fetch-mode': 'cors',
+        'sec-fetch-dest': 'empty',
+        'referer': 'https://www.astroyogi.com/registration/login.aspx',
+        'priority': 'u=1, i'
     };
 
     const body = JSON.stringify({
+        phoneCode: '91',
         countryCode: 'IN',
         mobileNumber: cleanPhone,
-        phoneCode: '91',
-        phoneDeviceId: randomDeviceId(),
-        platform: 'Android',
-        requestType: 'call'   // voice OTP
+        platform: 'Web',
+        IpAddress: '27.59.124.205',
+        requestType: 'call',
+        countryCodeByHeader: 'IN'
     });
 
     return await fetch(url, {
@@ -104,6 +102,11 @@ export default {
         } catch (err) {
             return new Response(JSON.stringify({ error: err.message }), {
                 status: 500,
+                headers: { 'Content-Type': 'application/json' }
+            });
+        }
+    }
+};                status: 500,
                 headers: { 'Content-Type': 'application/json' }
             });
         }
