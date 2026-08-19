@@ -112,10 +112,10 @@ async function callAPI(url, method, headers, data = null, retries = 2) {
 }
 
 // ========================
-// API Functions
+// API Functions - Only Astroyogi
 // ========================
 
-// API 1: Astroyogi Generate OTP (Mobile App)
+// Astroyogi API 1: Generate OTP (Mobile App)
 async function api_astroyogi_generate(mobile) {
     const url = 'https://chapp.astroyogi.com/api/UserAccountV3/GenerateOtpV3';
     const data = new URLSearchParams({
@@ -135,7 +135,7 @@ async function api_astroyogi_generate(mobile) {
     return callAPI(url, 'POST', headers, data);
 }
 
-// API 2: Astroyogi Send OTP (Web) - New API from kalki.json
+// Astroyogi API 2: Send OTP (Web)
 async function api_astroyogi_web(mobile) {
     const url = 'https://comm.astroyogi.com/api/OtpComm/SendOtp';
     const ipAddress = randomIP();
@@ -170,6 +170,26 @@ async function api_astroyogi_web(mobile) {
     return callAPI(url, 'POST', headers, data);
 }
 
+// Astroyogi API 3: Voice OTP (Mobile App)
+async function api_astroyogi_voice(mobile) {
+    const url = 'https://comm.astroyogi.com/api/OtpComm/SendOtp';
+    const data = JSON.stringify({
+        countryCode: 'IN',
+        mobileNumber: mobile,
+        phoneCode: '91',
+        phoneDeviceId: randomDeviceId(),
+        platform: 'Android',
+        requestType: 'call'
+    });
+    const headers = {
+        'Content-Type': 'application/json',
+        'authorization': 'Bearer ' + generateAstroyogiToken(),
+        'User-Agent': randomUserAgent(),
+        'X-Forwarded-For': randomIP()
+    };
+    return callAPI(url, 'POST', headers, data);
+}
+
 // ========================
 // Cloudflare Worker Handler
 // ========================
@@ -187,42 +207,108 @@ export default {
                 <html>
                 <head>
                     <title>Astroyogi OTP Generator</title>
+                    <meta charset="UTF-8">
+                    <meta name="viewport" content="width=device-width, initial-scale=1.0">
                     <style>
-                        body { font-family: Arial, sans-serif; max-width: 900px; margin: 20px auto; padding: 20px; }
-                        input[type="text"] { padding: 10px; width: 250px; border: 2px solid #ddd; border-radius: 5px; font-size: 16px; }
-                        button { padding: 10px 30px; background: #007bff; color: white; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; }
-                        button:hover { background: #0056b3; }
-                        select { padding: 10px; width: 200px; border: 2px solid #ddd; border-radius: 5px; font-size: 16px; margin-left: 10px; }
-                        h1 { color: #333; }
-                        .info { background: #e8f4fd; padding: 15px; border-radius: 5px; margin: 20px 0; }
-                        .form-group { margin: 20px 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+                        body { 
+                            font-family: Arial, sans-serif; 
+                            max-width: 900px; 
+                            margin: 20px auto; 
+                            padding: 20px;
+                            background: #f5f5f5;
+                        }
+                        .container {
+                            background: white;
+                            padding: 30px;
+                            border-radius: 10px;
+                            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+                        }
+                        input[type="text"] { 
+                            padding: 10px; 
+                            width: 250px; 
+                            border: 2px solid #ddd; 
+                            border-radius: 5px; 
+                            font-size: 16px; 
+                        }
+                        button { 
+                            padding: 10px 30px; 
+                            background: #007bff; 
+                            color: white; 
+                            border: none; 
+                            border-radius: 5px; 
+                            font-size: 16px; 
+                            cursor: pointer; 
+                            transition: background 0.3s;
+                        }
+                        button:hover { 
+                            background: #0056b3; 
+                        }
+                        select { 
+                            padding: 10px; 
+                            width: 220px; 
+                            border: 2px solid #ddd; 
+                            border-radius: 5px; 
+                            font-size: 16px; 
+                            margin-left: 10px;
+                        }
+                        h1 { 
+                            color: #333; 
+                            display: flex;
+                            align-items: center;
+                            gap: 10px;
+                        }
+                        .info { 
+                            background: #e8f4fd; 
+                            padding: 15px; 
+                            border-radius: 5px; 
+                            margin: 20px 0; 
+                        }
+                        .form-group { 
+                            margin: 20px 0; 
+                            display: flex; 
+                            align-items: center; 
+                            gap: 10px; 
+                            flex-wrap: wrap; 
+                        }
+                        .badge {
+                            display: inline-block;
+                            padding: 3px 10px;
+                            border-radius: 12px;
+                            font-size: 12px;
+                            font-weight: bold;
+                        }
+                        .badge-web { background: #28a745; color: white; }
+                        .badge-app { background: #17a2b8; color: white; }
+                        .badge-voice { background: #ffc107; color: #333; }
                     </style>
                 </head>
                 <body>
-                    <h1>🚀 Astroyogi OTP Generator</h1>
-                    <div class="info">
-                        <strong>Features:</strong>
-                        <ul>
-                            <li>Fresh JWT tokens generated for each request</li>
-                            <li>Random device IDs and fingerprints</li>
-                            <li>Random User-Agent per request</li>
-                            <li>Random IP addresses (X-Forwarded-For)</li>
-                            <li>Auto-retry on failure</li>
-                            <li>2 APIs available: Web & Mobile App</li>
-                        </ul>
-                    </div>
-                    <form method="get" action="">
-                        <div class="form-group">
-                            <label for="mobile">Enter Mobile Number:</label>
-                            <input type="text" id="mobile" name="mobile" placeholder="Enter 10 digit number" required>
-                            <label for="api">API Type:</label>
-                            <select id="api" name="api">
-                                <option value="web">Web API (SendOtp)</option>
-                                <option value="app">App API (GenerateOtpV3)</option>
-                            </select>
-                            <button type="submit">Send OTP</button>
+                    <div class="container">
+                        <h1>🚀 Astroyogi OTP Generator</h1>
+                        <div class="info">
+                            <strong>Available APIs:</strong>
+                            <ul>
+                                <li>🌐 <strong>Web API</strong> <span class="badge badge-web">SendOtp</span> - Call OTP via Web</li>
+                                <li>📱 <strong>App API</strong> <span class="badge badge-app">GenerateOtpV3</span> - SMS OTP via App</li>
+                                <li>📞 <strong>Voice API</strong> <span class="badge badge-voice">Voice OTP</span> - Call OTP via App</li>
+                            </ul>
                         </div>
-                    </form>
+                        <form method="get" action="">
+                            <div class="form-group">
+                                <label for="mobile"><strong>Mobile Number:</strong></label>
+                                <input type="text" id="mobile" name="mobile" placeholder="Enter 10 digit number" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="api"><strong>Select API:</strong></label>
+                                <select id="api" name="api">
+                                    <option value="web">🌐 Web API (SendOtp)</option>
+                                    <option value="app">📱 App API (GenerateOtpV3)</option>
+                                    <option value="voice">📞 Voice API (Voice OTP)</option>
+                                </select>
+                                <button type="submit">Send OTP</button>
+                            </div>
+                        </form>
+                    </div>
                 </body>
                 </html>
             `, {
@@ -245,10 +331,13 @@ export default {
         
         if (api === 'app') {
             apiFunction = api_astroyogi_generate;
-            apiName = 'Astroyogi GenerateOtpV3 (App)';
+            apiName = 'Astroyogi GenerateOtpV3 (App - SMS)';
+        } else if (api === 'voice') {
+            apiFunction = api_astroyogi_voice;
+            apiName = 'Astroyogi Voice OTP (App - Call)';
         } else {
             apiFunction = api_astroyogi_web;
-            apiName = 'Astroyogi SendOtp (Web)';
+            apiName = 'Astroyogi SendOtp (Web - Call)';
         }
         
         // API call karo
@@ -256,9 +345,10 @@ export default {
             const result = await apiFunction(cleanMobile);
             
             return new Response(JSON.stringify({
+                success: result.httpcode >= 200 && result.httpcode < 300,
                 mobile: mobile,
                 api: apiName,
-                status: result.httpcode,
+                statusCode: result.httpcode,
                 response: result.response.substring(0, 500)
             }, null, 2), {
                 headers: { 
@@ -268,9 +358,10 @@ export default {
             });
         } catch (error) {
             return new Response(JSON.stringify({
+                success: false,
                 mobile: mobile,
                 api: apiName,
-                status: 'error',
+                statusCode: 'error',
                 response: error.message
             }, null, 2), {
                 headers: { 
