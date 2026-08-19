@@ -3,7 +3,9 @@
 // ========================
 
 function base64urlEncode(str) {
-    return Buffer.from(str).toString('base64')
+    // Cloudflare Workers mein bina Buffer ke base64 encoding
+    const base64 = btoa(str);
+    return base64
         .replace(/\+/g, '-')
         .replace(/\//g, '_')
         .replace(/=+$/, '');
@@ -106,6 +108,89 @@ async function api_astroyogi_web(mobile) {
 
 // ========================
 // Cloudflare Worker Handler
+// ========================
+
+export default {
+    async fetch(request, env, ctx) {
+        const url = new URL(request.url);
+        const mobile = url.searchParams.get('mobile');
+        
+        // Agar mobile number nahi hai toh HTML form show karo
+        if (!mobile) {
+            return new Response(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>Astroyogi OTP Call</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; max-width: 900px; margin: 20px auto; padding: 20px; }
+                        input[type="text"] { padding: 10px; width: 250px; border: 2px solid #ddd; border-radius: 5px; font-size: 16px; }
+                        button { padding: 10px 30px; background: #007bff; color: white; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; }
+                        button:hover { background: #0056b3; }
+                        h1 { color: #333; }
+                        .info { background: #e8f4fd; padding: 15px; border-radius: 5px; margin: 20px 0; }
+                    </style>
+                </head>
+                <body>
+                    <h1>🔮 Astroyogi OTP Call</h1>
+                    <div class="info">
+                        <strong>Features:</strong>
+                        <ul>
+                            <li>Fresh JWT token generated for each request</li>
+                            <li>Random IP addresses (X-Forwarded-For)</li>
+                            <li>Auto-retry on failure</li>
+                            <li>Exact curl request replication</li>
+                        </ul>
+                    </div>
+                    <form method="get" action="">
+                        <label for="mobile">Enter Mobile Number:</label>
+                        <input type="text" id="mobile" name="mobile" placeholder="Enter 10 digit number" required>
+                        <button type="submit">Send OTP Call</button>
+                    </form>
+                </body>
+                </html>
+            `, {
+                headers: { 'Content-Type': 'text/html' }
+            });
+        }
+        
+        // Mobile number validate karo
+        const cleanMobile = mobile.replace(/[^0-9]/g, '');
+        if (cleanMobile.length !== 10) {
+            return new Response('Please enter a valid 10-digit mobile number', {
+                status: 400,
+                headers: { 'Content-Type': 'text/plain' }
+            });
+        }
+        
+        try {
+            const result = await api_astroyogi_web(cleanMobile);
+            
+            return new Response(JSON.stringify({
+                mobile: cleanMobile,
+                status: result.httpcode,
+                response: result.response
+            }, null, 2), {
+                headers: { 
+                    'Content-Type': 'application/json',
+                    'Access-Control-Allow-Origin': '*'
+                }
+            });
+        } catch (error) {
+            return new Response(JSON.stringify({
+                mobile: cleanMobile,
+                status: 'error',
+                error: error.message
+            }, null, 2), {
+                status: 500,
+                headers: { 
+                    'Content-Type': 'application/json',
+                    'Access-Control-Allow-Origin': '*'
+                }
+            });
+        }
+    }
+};// Cloudflare Worker Handler
 // ========================
 
 export default {
